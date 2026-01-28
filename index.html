@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stateside - American English Translator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 - Deep Dark Blue */
+            color: #ffffff;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #60a5fa, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 24px;
+            height: 24px;
+            -webkit-animation: spin 1s linear infinite; /* Safari */
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom scrollbar for textareas */
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05); 
+            border-radius: 4px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2); 
+            border-radius: 4px;
+        }
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3); 
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <!-- Navigation -->
+    <nav class="w-full p-6 flex justify-between items-center max-w-6xl mx-auto">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-900/50">
+                <i class="fa-solid fa-flag-usa text-white text-xl"></i>
+            </div>
+            <span class="text-2xl font-bold tracking-tight">Stateside</span>
+        </div>
+        <div class="hidden md:flex gap-6 text-sm text-slate-400">
+            <span class="hover:text-white cursor-pointer transition">How it works</span>
+            <span class="hover:text-white cursor-pointer transition">About</span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col items-center justify-start pt-10 px-4 pb-20 max-w-4xl mx-auto w-full">
+        
+        <!-- Hero Section -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                Speak like a <span class="gradient-text">Local</span>
+            </h1>
+            <p class="text-slate-400 text-lg max-w-2xl mx-auto">
+                Don't just translate words. Translate culture. Convert any text into natural, idiomatic American English and understand <em>why</em> it sounds better.
+            </p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="w-full glass-panel rounded-2xl p-6 md:p-8 shadow-2xl shadow-blue-900/20 mb-8 relative group border border-slate-700/50 transition-all hover:border-blue-500/30">
+            <label for="sourceText" class="block text-sm font-semibold text-blue-300 mb-3 uppercase tracking-wider">
+                <i class="fa-regular fa-keyboard mr-2"></i>Original Text (Any Language)
+            </label>
+            <div class="relative">
+                <textarea 
+                    id="sourceText" 
+                    class="w-full bg-slate-900/50 text-white rounded-xl p-4 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all resize-none text-lg leading-relaxed placeholder-slate-600"
+                    rows="4" 
+                    placeholder="e.g., Bonjour, je voudrais réserver une table pour deux."
+                ></textarea>
+                <div class="absolute bottom-3 right-3 text-slate-600 text-xs" id="charCount">0/500</div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button 
+                    onclick="processTranslation()" 
+                    id="translateBtn"
+                    class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-blue-600/25 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <span>Americanize It</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State (Hidden by default) -->
+        <div id="loadingState" class="hidden w-full flex-col items-center justify-center py-12">
+            <div class="loader mb-4"></div>
+            <p class="text-slate-400 animate-pulse">Analyzing nuances and idioms...</p>
+        </div>
+
+        <!-- Results Section (Hidden by default) -->
+        <div id="resultsSection" class="w-full hidden space-y-6">
+            
+            <!-- Result Card -->
+            <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-1 shadow-lg fade-in">
+                <div class="bg-slate-900 h-full w-full rounded-xl p-6 md:p-8 relative overflow-hidden">
+                    <!-- Background Decoration -->
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="fa-solid fa-quote-right text-6xl text-white"></i>
+                    </div>
+
+                    <h2 class="text-blue-400 text-sm font-bold uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i> American English Version
+                    </h2>
+                    
+                    <div id="translationOutput" class="text-2xl md:text-3xl font-light text-white leading-relaxed mb-6">
+                        <!-- Result goes here -->
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="copyToClipboard()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors px-3 py-1.5 rounded-md hover:bg-slate-800 border border-transparent hover:border-slate-700">
+                            <i class="fa-regular fa-copy"></i> Copy
+                        </button>
+                        <button onclick="speakText()" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors px-3 py-1.5 rounded-md hover:bg-slate-800 border border-transparent hover:border-slate-700">
+                            <i class="fa-solid fa-volume-high"></i> Listen
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Insights Grid -->
+            <div class="grid md:grid-cols-2 gap-6 fade-in" style="animation-delay: 0.1s;">
+                <!-- Insight Card 1: The Why -->
+                <div class="glass-panel rounded-2xl p-6 border-l-4 border-blue-500">
+                    <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb text-yellow-400"></i> Why this works
+                    </h3>
+                    <ul id="insightsList" class="space-y-3 text-slate-300 text-sm leading-relaxed">
+                        <!-- List items generated by JS -->
+                    </ul>
+                </div>
+
+                <!-- Insight Card 2: Tone Analysis -->
+                <div class="glass-panel rounded-2xl p-6 border-l-4 border-emerald-500">
+                    <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-400"></i> Tone Check
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span>Formal</span>
+                                <span>Casual</span>
+                            </div>
+                            <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                <div id="toneBar" class="h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <p id="toneDescription" class="text-sm text-slate-300 italic">
+                            <!-- Tone description here -->
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 text-center text-slate-600 text-sm border-t border-slate-800">
+        <p>© 2026 Stateside. Designed for everyday users.</p>
+    </footer>
+
+    <script>
+        // Character Counter
+        const textarea = document.getElementById('sourceText');
+        const charCount = document.getElementById('charCount');
+        
+        textarea.addEventListener('input', function() {
+            const current = this.value.length;
+            charCount.textContent = `${current}/500`;
+            if (current > 500) {
+                charCount.classList.add('text-red-500');
+                this.value = this.value.substring(0, 500);
+            } else {
+                charCount.classList.remove('text-red-500');
+            }
+        });
+
+        // Main Processing Logic
+        async function processTranslation() {
+            const input = document.getElementById('sourceText').value.trim();
+            const btn = document.getElementById('translateBtn');
+            const loading = document.getElementById('loadingState');
+            const results = document.getElementById('resultsSection');
+            const originalBtnText = btn.innerHTML;
+
+            if (!input) {
+                alert("Please enter some text to translate!");
+                return;
+            }
+
+            // UI State: Loading
+            btn.disabled = true;
+            btn.innerHTML = `<div class="loader" style="width: 20px; height: 20px; border-width: 2px;"></div> Processing...`;
+            results.classList.add('hidden');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            try {
+                // System Prompt for the AI
+                const systemPrompt = `You are an expert translator and linguist specializing in converting non-English text (or non-American English) into natural, idiomatic American English. 
+                Your target audience is everyday people.
+                
+                Analyze the input text and provide a JSON response with the following structure:
+                {
+                    "translation": "The natural American English translation.",
+                    "tone_score": 75, (0 is very formal/academic, 100 is very casual/slangy)
+                    "tone_explanation": "A short sentence describing the tone.",
+                    "insights": [
+                        "Point 1: Explain a specific word choice or idiom used.",
+                        "Point 2: Explain a cultural nuance or grammar change.",
+                        "Point 3: (Optional) Another interesting linguistic fact."
+                    ]
+                }
+                Do not include markdown formatting like \`\`\`json. Just return the raw JSON object.`;
+
+                const userPrompt = `Translate and analyze this text: "${input}"`;
+
+                // Gemini API Call
+                const apiKey = ""; // Injected by runtime environment
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{ text: userPrompt }]
+                        }],
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        },
+                        generationConfig: {
+                            responseMimeType: "application/json"
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                const resultText = data.candidates[0].content.parts[0].text;
+                const resultJson = JSON.parse(resultText);
+
+                // Update UI with Results
+                renderResults(resultJson);
+
+            } catch (error) {
+                console.error("Translation error:", error);
+                alert("Oops! Something went wrong. Please try again in a moment.");
+            } finally {
+                // UI State: Reset
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                results.classList.remove('hidden');
+                
+                btn.disabled = false;
+                btn.innerHTML = originalBtnText;
+                
+                // Scroll to results
+                results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function renderResults(data) {
+            // 1. Main Translation
+            document.getElementById('translationOutput').textContent = data.translation;
+
+            // 2. Insights List
+            const listContainer = document.getElementById('insightsList');
+            listContainer.innerHTML = '';
+            data.insights.forEach(insight => {
+                const li = document.createElement('li');
+                li.className = "flex gap-3 items-start";
+                li.innerHTML = `
+                    <i class="fa-solid fa-angle-right text-blue-500 mt-1"></i>
+                    <span>${insight}</span>
+                `;
+                listContainer.appendChild(li);
+            });
+
+            // 3. Tone Bar
+            // Ensure score is between 0 and 100
+            const score = Math.max(0, Math.min(100, data.tone_score || 50));
+            document.getElementById('toneBar').style.width = `${score}%`;
+            document.getElementById('toneDescription').textContent = data.tone_explanation;
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('translationOutput').textContent;
+            
+            // Modern clipboard API
+            if (navigator.clipboard && window.isSecureContext) {
+                 navigator.clipboard.writeText(text).then(() => {
+                    showToast("Copied to clipboard!");
+                });
+            } else {
+                // Fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast("Copied to clipboard!");
+                } catch (err) {
+                    console.error('Fallback: Oops, unable to copy', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function speakText() {
+            const text = document.getElementById('translationOutput').textContent;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US'; // Force American accent
+            utterance.rate = 0.9; // Slightly slower for clarity
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function showToast(message) {
+            // Simple toast notification
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-white text-slate-900 px-4 py-2 rounded-full shadow-lg text-sm font-semibold fade-in z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
